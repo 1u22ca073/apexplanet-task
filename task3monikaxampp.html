@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Register — Enhance crud application</title>
+<style>
+  :root{
+    --ink:#16233d;
+    --ink-soft:#51617e;
+    --paper:#eef1f6;
+    --card:#ffffff;
+    --line:#dde3ec;
+    --brass:#2f5d8a;
+    --brass-dark:#234867;
+    --sage:#2f7d5c;
+    --sage-bg:#e4f3ec;
+    --rust:#b3423a;
+    --rust-bg:#fbe9e7;
+    --shadow: 0 1px 2px rgba(15,25,45,.05), 0 6px 20px rgba(15,25,45,.06);
+    --radius: 10px;
+    --serif: 'Georgia', 'Iowan Old Style', 'Times New Roman', serif;
+    --sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'Consolas', 'SFMono-Regular', Menlo, monospace;
+  }
+  [data-theme="dark"]{
+    --ink:#e9edf5;
+    --ink-soft:#a9b5c9;
+    --paper:#0e1420;
+    --card:#161d2c;
+    --line:#293246;
+    --brass:#5b9bd5;
+    --brass-dark:#7fb2e0;
+    --sage:#5fbf94;
+    --sage-bg:#132a22;
+    --rust:#e08b7f;
+    --rust-bg:#341f1d;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    background:var(--paper);
+    color:var(--ink);
+    transition:background .25s ease, color .25s ease;
+  }
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 32px;
+    border-bottom:1px solid var(--line);
+    background:var(--card);
+    position:sticky;top:0;z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand .mark{
+    width:38px;height:38px;border-radius:8px;
+    background:linear-gradient(160deg,var(--brass),var(--brass-dark));
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;font-family:var(--serif);font-weight:700;font-size:18px;
+    box-shadow: var(--shadow);
+  }
+  .brand h1{font-family:var(--serif);font-size:21px;margin:0;font-weight:700;letter-spacing:.2px;}
+  .brand .sub{font-size:11.5px;color:var(--ink-soft);letter-spacing:.12em;text-transform:uppercase;margin-top:1px;}
+  .topbar-actions{display:flex;gap:10px;align-items:center;}
+  .icon-btn{
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    width:38px;height:38px;border-radius:9px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;font-size:16px;
+    transition:.15s;
+  }
+  .icon-btn:hover{border-color:var(--brass);color:var(--brass-dark);}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 32px 60px;}
+
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px;}
+  .stat-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;box-shadow:var(--shadow);
+  }
+  .stat-card .num{font-family:var(--serif);font-size:28px;font-weight:700;color:var(--ink);}
+  .stat-card .label{font-size:11.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.09em;margin-top:2px;}
+  .stat-card.accent .num{color:var(--brass-dark);}
+
+  .panel{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow); overflow:hidden;
+  }
+  .panel + .panel{margin-top:22px;}
+  .panel-head{
+    padding:18px 22px;border-bottom:1px solid var(--line);
+     display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+  }
+  .panel-head h2{font-family:var(--serif);font-size:17px;margin:0;display:flex;align-items:center;gap:8px;}
+  .panel-head h2 .tag{
+    font-size:10.5px;font-family:var(--sans);font-weight:700;letter-spacing:.08em;
+    background:var(--sage-bg);color:var(--sage);padding:2px 8px;border-radius:20px;text-transform:uppercase;
+  }
+  .panel-body{padding:22px;}
+
+  form.grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:16px 18px;
+  }
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field.full{grid-column:1/-1;}
+  .field label{font-size:12px;font-weight:600;color:var(--ink-soft);letter-spacing:.03em;}
+  .field label .req{color:var(--rust);}
+  .field input, .field select{
+    border:1px solid var(--line);border-radius:8px;padding:10px 12px;
+    font-size:14px;background:var(--paper);color:var(--ink);font-family:var(--sans);
+    transition:.15s;
+  }
+  .field input:focus, .field select:focus{
+    outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(169,122,52,.15);
+  }
+  .field .err{font-size:11.5px;color:var(--rust);min-height:14px;}
+  .field input.invalid{border-color:var(--rust);}
+
+  .form-actions{grid-column:1/-1;display:flex;gap:10px;margin-top:4px;flex-wrap:wrap;align-items:center;}
+  .btn{
+    border:none;border-radius:8px;padding:10px 18px;font-size:13.5px;font-weight:600;
+    cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:.15s;font-family:var(--sans);
+  }
+  .btn-primary{background:var(--ink);color:#fff;}
+  .btn-primary:hover{background:var(--ink-soft);}
+  [data-theme="dark"] .btn-primary{background:var(--brass);color:#12182a;}
+  [data-theme="dark"] .btn-primary:hover{background:var(--brass-dark);}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink);}
+  .btn-ghost:hover{border-color:var(--ink-soft);}
+  .btn-danger{background:var(--rust-bg);color:var(--rust);}
+  .btn-danger:hover{filter:brightness(0.95);}
+  .btn-sm{padding:6px 11px;font-size:12px;border-radius:6px;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .search-box{position:relative;}
+  .search-box input{
+    padding:9px 12px 9px 32px;border:1px solid var(--line);border-radius:8px;
+    background:var(--paper);color:var(--ink);font-size:13.5px;width:220px;
+  }
+  .search-box::before{
+    content:"⌕";position:absolute;left:11px;top:50%;transform:translateY(-50%);
+    color:var(--ink-soft);font-size:15px;
+  }
+  select.filter{
+    padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+    background:var(--paper);color:var(--ink);font-size:13.5px;
+  }
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  thead th{
+    text-align:left;padding:10px 14px;font-size:11px;text-transform:uppercase;
+    letter-spacing:.07em;color:var(--ink-soft);border-bottom:1px solid var(--line);
+    cursor:pointer;user-select:none;white-space:nowrap;
+  }
+  thead th:hover{color:var(--brass-dark);}
+  thead th .arrow{opacity:.4;font-size:10px;margin-left:3px;}
+  tbody td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  tbody tr:hover{background:rgba(169,122,52,.06);}
+  .roll-pill{
+    font-family:var(--mono);font-size:12px;background:var(--sage-bg);color:var(--sage);
+    padding:2px 8px;border-radius:6px;font-weight:600;
+  }
+  .avatar{
+    width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;
+    margin-right:9px;vertical-align:middle;font-family:var(--serif);
+  }
+  .name-cell{display:flex;align-items:center;}
+  .badge{
+    padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;
+  }
+  .badge.active{background:var(--sage-bg);color:var(--sage);}
+  .badge.inactive{background:var(--rust-bg);color:var(--rust);}
+  .row-actions{display:flex;gap:6px;}
+  .row-actions button{
+    border:none;background:transparent;cursor:pointer;font-size:14px;padding:5px 7px;
+    border-radius:6px;color:var(--ink-soft);
+  }
+  .row-actions button:hover{background:var(--line);color:var(--ink);}
+  .row-actions button.del:hover{background:var(--rust-bg);color:var(--rust);}
+
+  .empty-state{padding:50px 20px;text-align:center;color:var(--ink-soft);}
+  .empty-state .glyph{font-size:34px;margin-bottom:10px;}
+  .empty-state p{margin:4px 0;font-size:13.5px;}
+
+  .pager{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-soft);
+  }
+  .pager .pages{display:flex;gap:5px;}
+  .pager button{
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:12px;
+  }
+  .pager button.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  [data-theme="dark"] .pager button.active{background:var(--brass);color:#12182a;}
+  .pager button:disabled{opacity:.4;cursor:not-allowed;}
+
+  .toast-stack{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:10px;z-index:100;}
+  .toast{
+    background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:8px;
+    font-size:13px;box-shadow:var(--shadow);min-width:220px;
+    display:flex;align-items:center;gap:9px;
+    animation:slidein .25s ease;
+  }
+  .toast.success{border-left:4px solid var(--sage);}
+  .toast.error{border-left:4px solid var(--rust);}
+  @keyframes slidein{from{transform:translateX(30px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(15,20,35,.5);display:none;
+    align-items:center;justify-content:center;z-index:90;
+  }
+  .modal-backdrop.open{display:flex;}
+  .modal{
+    background:var(--card);border-radius:12px;padding:26px;width:340px;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center;
+  }
+  .modal .glyph{font-size:30px;color:var(--rust);margin-bottom:8px;}
+  .modal h3{font-family:var(--serif);margin:6px 0 4px;}
+  .modal p{font-size:13.5px;color:var(--ink-soft);margin:0 0 18px;}
+  .modal .actions{display:flex;gap:10px;justify-content:center;}
+
+  footer{text-align:center;padding:24px;color:var(--ink-soft);font-size:12px;}
+
+  @media(max-width:820px){
+    .wrap{padding:20px 14px;}
+    .stats-row{grid-template-columns:repeat(2,1fr);}
+    form.grid{grid-template-columns:1fr;}
+    .topbar{padding:14px 16px;}
+    table{display:block;overflow-x:auto;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="mark">SR</div>
+    <div>
+      <h1>Student Register</h1>
+      <div class="sub">Records &amp; Enrollment</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="icon-btn" id="exportBtn" title="Export CSV">⭳</button>
+    <button class="icon-btn" id="printBtn" title="Print register">🖶</button>
+    <button class="icon-btn" id="themeBtn" title="Toggle theme">◐</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="num" id="statTotal">0</div><div class="label">Total students</div></div>
+    <div class="stat-card accent"><div class="num" id="statActive">0</div><div class="label">Active</div></div>
+    <div class="stat-card"><div class="num" id="statClasses">0</div><div class="label">Classes</div></div>
+    <div class="stat-card"><div class="num" id="statRecent">0</div><div class="label">Added this session</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="formTitle">Add Student <span class="tag">New entry</span></h2>
+      <button class="btn btn-ghost btn-sm" id="clearFormBtn" type="button">Clear form</button>
+    </div>
+    <div class="panel-body">
+      <form class="grid" id="studentForm" novalidate>
+        <input type="hidden" id="studentId">
+
+        <div class="field">
+          <label>Full name <span class="req">*</span></label>
+          <input type="text" id="name" placeholder="e.g. Apex planet" autocomplete="off">
+          <div class="err" id="err-name"></div>
+        </div>
+
+        <div class="field">
+          <label>Roll number <span class="req">*</span></label>
+          <input type="text" id="roll" placeholder="e.g. 711525MMC073" autocomplete="off">
+          <div class="err" id="err-roll"></div>
+        </div>
+
+        <div class="field">
+          <label>Class / Course <span class="req">*</span></label>
+          <input type="text" id="klass" placeholder="e.g. MCA - Year 2" autocomplete="off">
+          <div class="err" id="err-klass"></div>
+        </div>
+
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="email" placeholder="name@example.com" autocomplete="off">
+          <div class="err" id="err-email"></div>
+        </div>
+
+        <div class="field">
+          <label>Phone</label>
+          <input type="text" id="phone" placeholder="10-digit number" autocomplete="off">
+          <div class="err" id="err-phone"></div>
+        </div>
+
+        <div class="field">
+          <label>Gender</label>
+          <select id="gender">
+            <option value="">— Select —</option>
+            <option>Female</option>
+            <option>Male</option>
+            <option>Other</option>
+          </select>
+        </div>
+
+        <div class="field full">
+          <label>Address</label>
+          <input type="text" id="address" placeholder="City, State" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label>Status</label>
+          <select id="status">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="submitBtn">＋ Add student</button>
+          <button type="button" class="btn btn-ghost" id="cancelEditBtn" style="display:none;">Cancel edit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Records <span class="tag" id="countTag">0 shown</span></h2>
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Search name or roll no...">
+        </div>
+        <select class="filter" id="classFilter"><option value="">All classes</option></select>
+        <select class="filter" id="statusFilter">
+          <option value="">All status</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="name">Student <span class="arrow">↕</span></th>
+            <th data-sort="roll">Roll no <span class="arrow">↕</span></th>
+            <th data-sort="klass">Class <span class="arrow">↕</span></th>
+            <th data-sort="email">Contact <span class="arrow">↕</span></th>
+            <th data-sort="status">Status <span class="arrow">↕</span></th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <div class="glyph">🗂️</div>
+        <p><strong>No records to show.</strong></p>
+        <p>Add a student above, or adjust your search and filters.</p>
+      </div>
+    </div>
+
+    <div class="pager" id="pager">
+      <div id="pagerInfo">Showing 0–0 of 0</div>
+      <div class="pages" id="pagerPages"></div>
+    </div>
+  </div>
+
+  <footer>Data is stored locally in this browser — nothing leaves your machine.</footer>
+</div>
+
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal">
+    <div class="glyph">⚠</div>
+    <h3>Delete this record?</h3>
+    <p id="confirmText">This action can't be undone.</p>
+    <div class="actions">
+      <button class="btn btn-ghost" id="cancelDelete">Cancel</button>
+      <button class="btn btn-danger" id="confirmDelete">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const STORAGE_KEY = "student_register_records_v1";
+  const PAGE_SIZE = 8;
+
+  let students = [];
+  let editingId = null;
+  let deleteTargetId = null;
+  let sortKey = "name";
+  let sortDir = 1;
+  let currentPage = 1;
+  let sessionAdds = 0;
+
+  function loadSeed(){
+    return [
+      {id:cryptoId(), name:"Apex planet", roll:"711525MMC01", klass:"MCA - Year 2", email:"apex.planet@example.com", phone:"9876543210", gender:"Female", address:"Kochi, Kerala", status:"Active"},
+      {id:cryptoId(), name:"Monika", roll:"711525MMC02", klass:"MCA - Year 2", email:"monika@example.com", phone:"9845012233", gender:"female", address:"Thrissur, Kerala", status:"Active"},
+      {id:cryptoId(), name:"Suguna", roll:"711525MMC03", klass:"MCA - Year 3", email:"suguna@example.com", phone:"9900112233", gender:"Female", address:"Kozhikode, Kerala", status:"Inactive"}
+    ];
+  }
+  function cryptoId(){ return 'id_' + Math.random().toString(36).slice(2,10) + Date.now().toString(36); }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      students = raw ? JSON.parse(raw) : loadSeed();
+    }catch(e){ students = loadSeed(); }
+    save(false);
+  }
+  function save(persist){
+    if(persist === false) { localStorage.setItem(STORAGE_KEY, JSON.stringify(students)); return; }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+  }
+
+
+  function validate(data, ignoreId){
+    const errors = {};
+    if(!data.name.trim()) errors.name = "Name is required.";
+    if(!data.roll.trim()) errors.roll = "Roll number is required.";
+    else {
+      const dupe = students.find(s => s.roll.toLowerCase() === data.roll.trim().toLowerCase() && s.id !== ignoreId);
+      if(dupe) errors.roll = "This roll number already exists.";
+    }
+    if(!data.klass.trim()) errors.klass = "Class / course is required.";
+    if(data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) errors.email = "Enter a valid email address.";
+    if(data.phone && !/^\d{7,15}$/.test(data.phone.replace(/[\s-]/g,''))) errors.phone = "Enter a valid phone number.";
+    return errors;
+  }
+
+  function clearErrors(){
+    ["name","roll","klass","email","phone"].forEach(k=>{
+      document.getElementById('err-'+k).textContent = "";
+      document.getElementById(k).classList.remove('invalid');
+    });
+  }
+  function showErrors(errors){
+    Object.keys(errors).forEach(k=>{
+      document.getElementById('err-'+k).textContent = errors[k];
+      document.getElementById(k).classList.add('invalid');
+    });
+  }
+
+
+  const form = document.getElementById('studentForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
+  const formTitle = document.getElementById('formTitle');
+
+  function readForm(){
+    return {
+      name: document.getElementById('name').value,
+      roll: document.getElementById('roll').value,
+      klass: document.getElementById('klass').value,
+      email: document.getElementById('email').value,
+      phone: document.getElementById('phone').value,
+      gender: document.getElementById('gender').value,
+      address: document.getElementById('address').value,
+      status: document.getElementById('status').value
+    };
+  }
+  function fillForm(s){
+    document.getElementById('studentId').value = s.id;
+    document.getElementById('name').value = s.name;
+    document.getElementById('roll').value = s.roll;
+    document.getElementById('klass').value = s.klass;
+    document.getElementById('email').value = s.email || "";
+    document.getElementById('phone').value = s.phone || "";
+    document.getElementById('gender').value = s.gender || "";
+    document.getElementById('address').value = s.address || "";
+    document.getElementById('status').value = s.status || "Active";
+  }
+  function resetForm(){
+    form.reset();
+    document.getElementById('studentId').value = "";
+    document.getElementById('status').value = "Active";
+    editingId = null;
+    clearErrors();
+    submitBtn.textContent = "＋ Add student";
+    cancelEditBtn.style.display = "none";
+    formTitle.innerHTML = 'Add Student <span class="tag">New entry</span>';
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    clearErrors();
+    const data = readForm();
+    const errors = validate(data, editingId);
+    if(Object.keys(errors).length){
+      showErrors(errors);
+      toast("Please fix the highlighted fields.", "error");
+      return;
+    }
+    if(editingId){
+      const idx = students.findIndex(s=>s.id===editingId);
+      students[idx] = Object.assign({}, students[idx], data);
+      toast("Student record updated.", "success");
+    } else {
+      students.unshift(Object.assign({id:cryptoId()}, data));
+      sessionAdds++;
+      toast("Student added to register.", "success");
+    }
+    save();
+    resetForm();
+    currentPage = 1;
+    render();
+  });
+
+  document.getElementById('clearFormBtn').addEventListener('click', resetForm);
+  cancelEditBtn.addEventListener('click', resetForm);
+
+  // ---------- table render ----------
+  const tbody = document.getElementById('tableBody');
+  const emptyState = document.getElementById('emptyState');
+  const searchInput = document.getElementById('searchInput');
+  const classFilter = document.getElementById('classFilter');
+  const statusFilter = document.getElementById('statusFilter');
+  const countTag = document.getElementById('countTag');
+
+  function initials(name){
+    return name.trim().split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase();
+  }
+
+  function getFiltered(){
+    const q = searchInput.value.trim().toLowerCase();
+    const cf = classFilter.value;
+    const sf = statusFilter.value;
+    let list = students.filter(s=>{
+      if(q && !(s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q))) return false;
+      if(cf && s.klass !== cf) return false;
+      if(sf && s.status !== sf) return false;
+      return true;
+    });
+    list.sort((a,b)=>{
+      let av = (a[sortKey]||"").toString().toLowerCase();
+      let bv = (b[sortKey]||"").toString().toLowerCase();
+      if(av < bv) return -1*sortDir;
+      if(av > bv) return 1*sortDir;
+      return 0;
+    });
+    return list;
+  }
+
+  function populateClassFilter(){
+    const classes = Array.from(new Set(students.map(s=>s.klass))).sort();
+    const current = classFilter.value;
+    classFilter.innerHTML = '<option value="">All classes</option>' +
+      classes.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    if(classes.includes(current)) classFilter.value = current;
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function render(){
+    populateClassFilter();
+    const filtered = getFiltered();
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if(currentPage > totalPages) currentPage = totalPages;
+    const start = (currentPage-1)*PAGE_SIZE;
+    const pageItems = filtered.slice(start, start+PAGE_SIZE);
+
+    countTag.textContent = filtered.length + " shown";
+    emptyState.style.display = filtered.length ? "none" : "block";
+
+    tbody.innerHTML = pageItems.map(s=>`
+      <tr>
+        <td><div class="name-cell"><span class="avatar">${escapeHtml(initials(s.name))}</span>${escapeHtml(s.name)}</div></td>
+        <td><span class="roll-pill">${escapeHtml(s.roll)}</span></td>
+        <td>${escapeHtml(s.klass)}</td>
+        <td>
+          <div style="font-size:12.5px;">${escapeHtml(s.email||'—')}</div>
+          <div style="font-size:11.5px;color:var(--ink-soft);">${escapeHtml(s.phone||'')}</div>
+        </td>
+        <td><span class="badge ${s.status==='Active'?'active':'inactive'}">${escapeHtml(s.status)}</span></td>
+        <td>
+          <div class="row-actions" style="justify-content:flex-end;">
+            <button title="Edit" data-edit="${s.id}">✎</button>
+            <button title="Delete" class="del" data-del="${s.id}">🗑</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+
+    renderPager(totalPages, filtered.length, start, pageItems.length);
+    renderStats();
+    updateSortArrows();
+  }
+
+  function renderPager(totalPages, totalItems, start, shown){
+    const info = document.getElementById('pagerInfo');
+    const pages = document.getElementById('pagerPages');
+    info.textContent = totalItems ? `Showing ${start+1}–${start+shown} of ${totalItems}` : "Showing 0–0 of 0";
+    let html = `<button ${currentPage===1?'disabled':''} data-page="prev">‹</button>`;
+    for(let p=1;p<=totalPages;p++){
+      html += `<button class="${p===currentPage?'active':''}" data-page="${p}">${p}</button>`;
+    }
+    html += `<button ${currentPage===totalPages?'disabled':''} data-page="next">›</button>`;
+    pages.innerHTML = html;
+  }
+
+  function renderStats(){
+    document.getElementById('statTotal').textContent = students.length;
+    document.getElementById('statActive').textContent = students.filter(s=>s.status==='Active').length;
+    document.getElementById('statClasses').textContent = new Set(students.map(s=>s.klass)).size;
+    document.getElementById('statRecent').textContent = sessionAdds;
+  }
+
+  function updateSortArrows(){
+    document.querySelectorAll('thead th[data-sort]').forEach(th=>{
+      const arrow = th.querySelector('.arrow');
+      if(th.dataset.sort === sortKey){
+        arrow.textContent = sortDir === 1 ? '↑' : '↓';
+        arrow.style.opacity = 1;
+      } else {
+        arrow.textContent = '↕';
+        arrow.style.opacity = .4;
+      }
+    });
+  }
+
+  tbody.addEventListener('click', function(e){
+    const editId = e.target.getAttribute('data-edit');
+    const delId = e.target.getAttribute('data-del');
+    if(editId){
+      const s = students.find(x=>x.id===editId);
+      if(s){
+        fillForm(s);
+        editingId = s.id;
+        submitBtn.textContent = "✓ Save changes";
+        cancelEditBtn.style.display = "inline-flex";
+        formTitle.innerHTML = 'Edit Student <span class="tag">' + escapeHtml(s.roll) + '</span>';
+        window.scrollTo({top:0, behavior:'smooth'});
+      }
+    }
+    if(delId){
+      deleteTargetId = delId;
+      const s = students.find(x=>x.id===delId);
+      document.getElementById('confirmText').textContent = `This will permanently remove ${s?s.name:'this student'} from the register.`;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+  });
+
+  document.querySelectorAll('thead th[data-sort]').forEach(th=>{
+    th.addEventListener('click', function(){
+      const key = th.dataset.sort;
+      if(sortKey === key){ sortDir *= -1; } else { sortKey = key; sortDir = 1; }
+      render();
+    });
+  });
+
+  document.getElementById('pagerPages').addEventListener('click', function(e){
+    const p = e.target.getAttribute('data-page');
+    if(!p) return;
+    const filtered = getFiltered();
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if(p === 'prev') currentPage = Math.max(1, currentPage-1);
+    else if(p === 'next') currentPage = Math.min(totalPages, currentPage+1);
+    else currentPage = parseInt(p,10);
+    render();
+  });
+
+  searchInput.addEventListener('input', ()=>{ currentPage=1; render(); });
+  classFilter.addEventListener('change', ()=>{ currentPage=1; render(); });
+  statusFilter.addEventListener('change', ()=>{ currentPage=1; render(); });
+
+  // ---------- delete modal ----------
+  document.getElementById('cancelDelete').addEventListener('click', ()=>{
+    document.getElementById('confirmModal').classList.remove('open');
+    deleteTargetId = null;
+  });
+  document.getElementById('confirmDelete').addEventListener('click', ()=>{
+    students = students.filter(s=>s.id !== deleteTargetId);
+    save();
+    document.getElementById('confirmModal').classList.remove('open');
+    if(editingId === deleteTargetId) resetForm();
+    deleteTargetId = null;
+    toast("Record deleted.", "success");
+    render();
+  });
+
+
+  function toast(msg, type){
+    const stack = document.getElementById('toastStack');
+    const el = document.createElement('div');
+    el.className = 'toast ' + (type||'success');
+    el.textContent = msg;
+    stack.appendChild(el);
+    setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 2600);
+  }
+
+
+  document.getElementById('exportBtn').addEventListener('click', function(){
+    if(!students.length){ toast("Nothing to export yet.", "error"); return; }
+    const headers = ["Name","Roll No","Class","Email","Phone","Gender","Address","Status"];
+    const rows = students.map(s=>[s.name,s.roll,s.klass,s.email,s.phone,s.gender,s.address,s.status]);
+    const csv = [headers, ...rows].map(r => r.map(v => `"${(v||'').toString().replace(/"/g,'""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], {type:"text/csv"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = "student_register.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast("Register exported as CSV.", "success");
+  });
+
+  document.getElementById('printBtn').addEventListener('click', ()=> window.print());
+
+  
+  const themeBtn = document.getElementById('themeBtn');
+  function applyTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    document.body.setAttribute('data-theme', t);
+    localStorage.setItem('student_register_theme', t);
+  }
+  themeBtn.addEventListener('click', ()=>{
+    const cur = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(cur);
+  });
+  applyTheme(localStorage.getItem('student_register_theme') || 'light');
+
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
