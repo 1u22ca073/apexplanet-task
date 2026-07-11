@@ -1,8 +1,10 @@
 Blog Management System
+
 📌 Project Overview
+
 This is a Blog Management System developed using PHP and MySQL as part of the ApexPlanet Web Development Internship.
 
-🚀 Features
+📌 Features
 
 User Registration
 User Login & Logout
@@ -17,7 +19,7 @@ Prepared Statements
 Form Validation
 User Role (Editor/Admin
 
-🛠 Technologies Used
+📌Technologies Used
 
 PHP
 MySQL
