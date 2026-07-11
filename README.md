@@ -4,7 +4,7 @@ Blog Management System
 
 This is a Blog Management System developed using PHP and MySQL as part of the ApexPlanet Web Development Internship.
 
-📌 Features
+📌 Features in project
 
 User Registration
 User Login & Logout
@@ -19,7 +19,7 @@ Prepared Statements
 Form Validation
 User Role (Editor/Admin
 
-📌Technologies Used
+📌Technologies Used in project
 
 PHP
 MySQL
@@ -36,7 +36,7 @@ Install XAMPP.
 Start Apache and MySQL.
 Import the database into phpMyAdmin.
 Copy the project folder into the htdocs directory.
-Open http://localhost/blog_task3 in your browser.
+Open https://github.com/1u22ca073/apexplanet-task in your browser.
 
 📂 Project Modules
 
