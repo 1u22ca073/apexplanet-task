@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureShare – Password Based File Sharing</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0b0f1a;
+    --surface: #131929;
+    --card: #1a2236;
+    --border: #2a3450;
+    --accent: #4f8ef7;
+    --accent2: #7c5cfc;
+    --green: #22d3a5;
+    --red: #f7566a;
+    --yellow: #f7c948;
+    --text: #e8edf8;
+    --muted: #7a8aab;
+    --radius: 14px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.45);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- AUTH SCREEN ---- */
+  #auth-screen {
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at 20% 50%, #1a2a5a 0%, var(--bg) 60%);
+    padding: 20px;
+  }
+
+  .auth-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 48px 44px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: var(--shadow);
+    animation: fadeUp 0.5s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .auth-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+  .auth-logo-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .auth-logo-text { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+  .auth-logo-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.5px; }
+
+  .auth-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  .auth-sub { color: var(--muted); font-size: 14px; margin-bottom: 30px; }
+
+  .field { margin-bottom: 18px; }
+  .field label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 7px; color: #b0bbd8; }
+  .field input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px; font-size: 14px;
+    color: var(--text); font-family: 'DM Sans', sans-serif;
+    transition: border 0.2s;
+    outline: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+
+  .btn-primary {
+    width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 11px; padding: 14px;
+    color: #fff; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .auth-toggle { text-align: center; margin-top: 20px; font-size: 13px; color: var(--muted); }
+  .auth-toggle span { color: var(--accent); cursor: pointer; font-weight: 500; }
+  .auth-toggle span:hover { text-decoration: underline; }
+
+  .pw-strength { margin-top: 6px; height: 3px; border-radius: 4px; background: var(--border); overflow: hidden; }
+  .pw-strength-bar { height: 100%; border-radius: 4px; transition: width 0.3s, background 0.3s; width: 0%; }
+
+  /* ---- APP SHELL ---- */
+  #app { display: none; min-height: 100vh; background: var(--bg); }
+
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; width: 230px;
+    background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 24px 16px; z-index: 100;
+  }
+
+  .sidebar-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 36px; padding: 0 8px; }
+  .sidebar-logo-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center; font-size: 17px;
+  }
+  .sidebar-logo-text { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 11px; padding: 10px 12px;
+    border-radius: 9px; cursor: pointer; transition: background 0.15s;
+    font-size: 14px; font-weight: 500; color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--card); color: var(--text); }
+  .nav-item.active { background: rgba(79,142,247,0.15); color: var(--accent); }
+  .nav-item .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+
+  .sidebar-bottom {
+    margin-top: auto;
+  }
+  .storage-bar-wrap { padding: 14px; background: var(--card); border-radius: 12px; margin-bottom: 14px; }
+  .storage-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .storage-bar { height: 5px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+  .storage-fill { height: 100%; background: linear-gradient(to right, var(--accent), var(--accent2)); border-radius: 4px; width: 14%; }
+  .storage-text { font-size: 11px; color: var(--muted); }
+
+  .user-row {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border-radius: 10px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .user-row:hover { background: var(--card); }
+  .user-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+  }
+  .user-name { font-size: 13px; font-weight: 600; }
+  .user-email { font-size: 11px; color: var(--muted); }
+
+  /* ---- MAIN CONTENT ---- */
+  .main { margin-left: 230px; padding: 32px 36px; min-height: 100vh; }
+
+  .page { display: none; animation: fadeUp 0.3s ease; }
+  .page.active { display: block; }
+
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .page-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; }
+  .page-sub { color: var(--muted); font-size: 14px; margin-top: 3px; }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 22px; position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; top: -20px; right: -20px;
+    width: 80px; height: 80px; border-radius: 50%;
+    background: var(--stat-color, var(--accent)); opacity: 0.08;
+  }
+  .stat-icon { font-size: 22px; margin-bottom: 12px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stat-trend { font-size: 11px; color: var(--green); margin-top: 6px; }
+
+  /* UPLOAD AREA */
+  .upload-row { display: grid; grid-template-columns: 1fr 320px; gap: 20px; margin-bottom: 28px; }
+  .upload-card {
+    background: var(--card); border: 2px dashed var(--border); border-radius: var(--radius);
+    padding: 36px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    min-height: 200px;
+  }
+  .upload-card:hover, .upload-card.drag-over { border-color: var(--accent); background: rgba(79,142,247,0.05); }
+  .upload-icon { font-size: 42px; margin-bottom: 14px; opacity: 0.6; }
+  .upload-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .upload-hint { font-size: 13px; color: var(--muted); }
+
+  .btn-choose {
+    margin-top: 16px; background: var(--accent); border: none; border-radius: 8px;
+    padding: 10px 22px; color: #fff; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500; cursor: pointer; transition: opacity 0.2s;
+  }
+  .btn-choose:hover { opacity: 0.85; }
+
+  .share-options-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px;
+  }
+  .share-options-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 20px; }
+
+  .option-row { margin-bottom: 16px; }
+  .option-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .option-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 13px; font-size: 13px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; outline: none;
+  }
+  .option-input:focus { border-color: var(--accent); }
+
+  .checkbox-row { display: flex; align-items: center; gap: 8px; }
+  .checkbox-row input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
+  .checkbox-row label { font-size: 13px; color: var(--muted); cursor: pointer; }
+
+  .btn-generate {
+    width: 100%; margin-top: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 10px; padding: 13px;
+    color: #fff; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn-generate:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* FILES TABLE */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; }
+
+  .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: left; font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.12s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(79,142,247,0.04); }
+  tbody td { padding: 14px 20px; font-size: 13px; vertical-align: middle; }
+
+  .file-name-cell { display: flex; align-items: center; gap: 10px; }
+  .file-type-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+    flex-shrink: 0;
+  }
+  .file-type-pdf { background: rgba(247,86,106,0.15); }
+  .file-type-doc { background: rgba(79,142,247,0.15); }
+  .file-type-xls { background: rgba(34,211,165,0.15); }
+  .file-type-img { background: rgba(124,92,252,0.15); }
+  .file-type-zip { background: rgba(247,201,72,0.15); }
+
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+  .badge-active { background: rgba(34,211,165,0.15); color: var(--green); }
+  .badge-expired { background: rgba(247,86,106,0.15); color: var(--red); }
+
+  .pw-dots { color: var(--muted); letter-spacing: 2px; font-size: 16px; }
+
+  .copy-btn {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
+    padding: 5px 11px; font-size: 12px; color: var(--accent); cursor: pointer;
+    transition: background 0.15s;
+  }
+  .copy-btn:hover { background: rgba(79,142,247,0.1); }
+
+  .icon-btn {
+    background: none; border: none; cursor: pointer; color: var(--muted);
+    font-size: 16px; padding: 4px; border-radius: 6px; transition: background 0.15s;
+  }
+  .icon-btn:hover { background: var(--surface); color: var(--text); }
+
+  /* GENERATED LINK TOAST */
+  .toast {
+    position: fixed; bottom: 30px; right: 30px;
+    background: var(--card); border: 1px solid var(--green);
+    border-radius: 14px; padding: 18px 24px; display: none;
+    box-shadow: var(--shadow); z-index: 9999;
+    animation: slideIn 0.3s ease;
+    max-width: 380px;
+  }
+  .toast.show { display: block; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .toast-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; color: var(--green); margin-bottom: 8px; }
+  .toast-link {
+    font-size: 12px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 7px; padding: 8px 12px; color: var(--muted); word-break: break-all;
+    margin-bottom: 10px;
+  }
+  .toast-close { position: absolute; top: 10px; right: 14px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    display: none; align-items: center; justify-content: center;
+    z-index: 999; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+    padding: 36px 40px; width: 420px; max-width: 95vw;
+    animation: fadeUp 0.25s ease;
+  }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+  .modal-sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+  .modal-actions { display: flex; gap: 12px; margin-top: 24px; }
+  .btn-cancel {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer;
+  }
+  .btn-cancel:hover { color: var(--text); background: var(--card); }
+  .btn-danger {
+    flex: 1; background: var(--red); border: none; border-radius: 10px;
+    padding: 12px; color: #fff; font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+
+  /* DOWNLOAD PAGE */
+  .download-center {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; background: radial-gradient(ellipse at 50% 30%, #1a2a5a 0%, var(--bg) 60%);
+    padding: 24px;
+  }
+  .download-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+    padding: 48px 44px; width: 100%; max-width: 420px; text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .dl-icon { font-size: 54px; margin-bottom: 18px; }
+  .dl-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+  .dl-info { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+  .dl-meta { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 24px; text-align: left; }
+  .dl-meta-row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; }
+  .dl-meta-row span:first-child { color: var(--muted); }
+
+  /* ACTIVITY LOG PAGE */
+  .log-list { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+  .log-item { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .log-item:last-child { border-bottom: none; }
+  .log-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .log-dot-upload { background: var(--accent); }
+  .log-dot-share { background: var(--accent2); }
+  .log-dot-download { background: var(--green); }
+  .log-dot-delete { background: var(--red); }
+  .log-text { font-size: 13px; flex: 1; }
+  .log-time { font-size: 11px; color: var(--muted); }
+
+  /* SETTINGS PAGE */
+  .settings-section { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 22px; overflow: hidden; }
+  .settings-section-title {
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+    padding: 16px 22px; border-bottom: 1px solid var(--border); background: var(--surface);
+  }
+  .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid var(--border); }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row-label { font-size: 14px; }
+  .settings-row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .toggle-wrap { position: relative; display: inline-block; width: 44px; height: 24px; }
+  .toggle-wrap input { display: none; }
+  .toggle-slider {
+    position: absolute; inset: 0; background: var(--border); border-radius: 24px;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .toggle-slider::before {
+    content: ''; position: absolute; width: 18px; height: 18px;
+    left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: transform 0.2s;
+  }
+  .toggle-wrap input:checked + .toggle-slider { background: var(--accent); }
+  .toggle-wrap input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+  /* RECEIVED FILES */
+  .received-form {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 32px; max-width: 500px; margin-bottom: 28px;
+  }
+
+  /* MOBILE NOTE */
+  @media (max-width: 900px) {
+    .sidebar { width: 64px; padding: 18px 10px; }
+    .sidebar-logo-text, .nav-item span:not(.nav-icon), .user-name, .user-email,
+    .storage-bar-wrap { display: none; }
+    .nav-item { justify-content: center; padding: 11px; }
+    .main { margin-left: 64px; padding: 20px 16px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .upload-row { grid-template-columns: 1fr; }
+  }
+
+  #file-input { display: none; }
+
+  .empty-state { text-align: center; padding: 48px; color: var(--muted); }
+  .empty-state .empty-icon { font-size: 44px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state p { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🔒</div>
+      <div>
+        <div class="auth-logo-text">SecureShare</div>
+        <div class="auth-logo-sub">PASSWORD BASED FILE SHARING</div>
+      </div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="login-form">
+      <div class="auth-title">Welcome back</div>
+      <div class="auth-sub">Sign in to manage your secure files</div>
+      <div class="field"><label>Email Address</label><input type="email" id="login-email" placeholder="you@example.com" value="monika@kit.edu"></div>
+      <div class="field"><label>Password</label><input type="password" id="login-pw" placeholder="Enter your password" value="password123"></div>
+      <button class="btn-primary" onclick="doLogin()">Sign In</button>
+      <div class="auth-toggle">Don't have an account? <span onclick="showRegister()">Create one</span></div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="register-form" style="display:none">
+      <div class="auth-title">Create Account</div>
+      <div class="auth-sub">Start sharing files securely today</div>
+      <div class="field"><label>Full Name</label><input type="text" id="reg-name" placeholder="Your full name"></div>
+      <div class="field"><label>Email Address</label><input type="email" id="reg-email" placeholder="you@example.com"></div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="reg-pw" placeholder="Create a strong password" oninput="updateStrength(this.value)">
+        <div class="pw-strength"><div class="pw-strength-bar" id="pw-bar"></div></div>
+      </div>
+      <div class="field"><label>Confirm Password</label><input type="password" id="reg-pw2" placeholder="Confirm your password"></div>
+      <button class="btn-primary" onclick="doRegister()">Create Account</button>
+      <div class="auth-toggle">Already have an account? <span onclick="showLogin()">Sign in</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">🔒</div>
+      <div class="sidebar-logo-text">SecureShare</div>
+    </div>
+    <div class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">🏠</span><span>Dashboard</span></div>
+    <div class="nav-item" onclick="showPage('share')"><span class="nav-icon">📤</span><span>Share File</span></div>
+    <div class="nav-item" onclick="showPage('myfiles')"><span class="nav-icon">📁</span><span>My Files</span></div>
+    <div class="nav-item" onclick="showPage('received')"><span class="nav-icon">📥</span><span>Received Files</span></div>
+    <div class="nav-item" onclick="showPage('activity')"><span class="nav-icon">📋</span><span>Activity Logs</span></div>
+    <div class="nav-item" onclick="showPage('settings')"><span class="nav-icon">⚙️</span><span>Settings</span></div>
+
+    <div class="sidebar-bottom">
+      <div class="storage-bar-wrap">
+        <div class="storage-label">Storage Used</div>
+        <div class="storage-bar"><div class="storage-fill" id="storage-fill"></div></div>
+        <div class="storage-text" id="storage-text">Loading...</div>
+      </div>
+      <div class="user-row" onclick="showSignOut()">
+        <div class="user-avatar" id="user-avatar">M</div>
+        <div>
+          <div class="user-name" id="user-name-display">Monika S</div>
+          <div class="user-email" id="user-email-display">monika@kit.edu</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub" id="dash-welcome">Welcome back! Here's your file sharing overview.</div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card" style="--stat-color:var(--accent)">
+          <div class="stat-icon">📁</div>
+          <div class="stat-value" id="stat-files">0</div>
+          <div class="stat-label">Total Files</div>
+          <div class="stat-trend">↑ 0 this week</div>
+        </div>
+        <div class="stat-card" style="--stat-color:var(--accent2)">
+          <div class="stat-icon">🔗</div>
+          <div class="stat-value" id="stat-shares">0</div>
+          <div class="stat-label">Active Shares</div>
+        </div>
+        <div class="stat-card" style="--stat-color:var(--green)">
+          <div class="stat-icon">⬇️</div>
+          <div class="stat-value" id="stat-downloads">0</div>
+          <div class="stat-label">Downloads</div>
+        </div>
+        <div class="stat-card" style="--stat-color:var(--yellow)">
+          <div class="stat-icon">💾</div>
+          <div class="stat-value" id="stat-storage">0 MB</div>
+          <div class="stat-label">Storage Used</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Recent Shared Files</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>File Name</th><th>Size</th><th>Password</th><th>Expiry</th><th>Link</th><th>Status</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="files-table-body">
+            <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📂</div><p>No files shared yet. Go to Share File to get started.</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SHARE FILE -->
+    <div class="page" id="page-share">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Share a File</div>
+          <div class="page-sub">Upload and generate a secure password-protected link</div>
+        </div>
+      </div>
+
+      <div class="upload-row">
+        <div class="upload-card" id="drop-zone" onclick="document.getElementById('file-input').click()"
+          ondragover="event.preventDefault();this.classList.add('drag-over')"
+          ondragleave="this.classList.remove('drag-over')"
+          ondrop="handleDrop(event)">
+          <div class="upload-icon">☁️</div>
+          <div class="upload-title" id="upload-filename">Drag & drop your file here</div>
+          <div class="upload-hint">or click to browse — any file type supported</div>
+          <button class="btn-choose" onclick="event.stopPropagation();document.getElementById('file-input').click()">Choose File</button>
+        </div>
+        <input type="file" id="file-input" onchange="fileSelected(this)">
+
+        <div class="share-options-card">
+          <div class="share-options-title">🔐 Share Options</div>
+          <div class="option-row">
+            <div class="option-label">Set Password *</div>
+            <input class="option-input" type="password" id="share-pw" placeholder="Enter a strong password">
+          </div>
+          <div class="option-row">
+            <div class="option-label">Confirm Password *</div>
+            <input class="option-input" type="password" id="share-pw2" placeholder="Confirm password">
+          </div>
+          <div class="option-row">
+            <div class="option-label">Expiry Date</div>
+            <input class="option-input" type="date" id="share-expiry">
+          </div>
+          <div class="option-row">
+            <div class="option-label">Download Limit</div>
+            <input class="option-input" type="number" id="share-limit" placeholder="Leave blank for unlimited" min="1">
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="share-notify" checked>
+            <label for="share-notify">Notify me on download</label>
+          </div>
+          <button class="btn-generate" onclick="generateLink()">🔗 Generate Share Link</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MY FILES -->
+    <div class="page" id="page-myfiles">
+      <div class="page-header">
+        <div>
+          <div class="page-title">My Files</div>
+          <div class="page-sub">All your uploaded and shared files</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>File Name</th><th>Size</th><th>Password</th><th>Expiry</th><th>Link</th><th>Downloads</th><th>Status</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="myfiles-table-body">
+            <tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📂</div><p>No files yet.</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RECEIVED FILES -->
+    <div class="page" id="page-received">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Access Shared File</div>
+          <div class="page-sub">Enter a share link and password to download a file</div>
+        </div>
+      </div>
+      <div class="received-form">
+        <div class="option-row">
+          <div class="option-label">Share Link</div>
+          <input class="option-input" type="text" id="recv-link" placeholder="Paste the share link here...">
+        </div>
+        <div class="option-row">
+          <div class="option-label">Password</div>
+          <input class="option-input" type="password" id="recv-pw" placeholder="Enter file password">
+        </div>
+        <button class="btn-generate" onclick="accessFile()" style="margin-top:12px">🔓 Access File</button>
+      </div>
+      <div id="recv-result" style="display:none">
+        <div class="section-title" style="margin-bottom:14px">File Found</div>
+        <div class="table-wrap" style="max-width:600px">
+          <table>
+            <thead><tr><th>File Name</th><th>Size</th><th>Expiry</th><th>Action</th></tr></thead>
+            <tbody id="recv-file-row"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVITY LOG -->
+    <div class="page" id="page-activity">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Activity Logs</div>
+          <div class="page-sub">Track all file sharing activity</div>
+        </div>
+      </div>
+      <div class="log-list" id="activity-log">
+        <div class="empty-state"><div class="empty-icon">📋</div><p>No activity yet.</p></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Settings</div>
+          <div class="page-sub">Manage your account and preferences</div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">Account</div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-label" id="settings-name">Monika S</div>
+            <div class="settings-row-sub" id="settings-email">monika@kit.edu</div>
+          </div>
+          <button class="copy-btn" style="cursor:default">Profile</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">Security</div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-label">Download Notifications</div>
+            <div class="settings-row-sub">Alert when someone downloads your file</div>
+          </div>
+          <label class="toggle-wrap"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-label">Auto-expire Links</div>
+            <div class="settings-row-sub">Auto-expire share links after 7 days</div>
+          </div>
+          <label class="toggle-wrap"><input type="checkbox"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-label">Password Complexity</div>
+            <div class="settings-row-sub">Enforce strong passwords for shares</div>
+          </div>
+          <label class="toggle-wrap"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">Danger Zone</div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-label">Sign Out</div>
+            <div class="settings-row-sub">End your current session</div>
+          </div>
+          <button class="copy-btn" style="color:var(--red); border-color:var(--red)" onclick="showSignOut()">Sign Out</button>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-label">Clear All Files</div>
+            <div class="settings-row-sub">Permanently delete all uploaded files</div>
+          </div>
+          <button class="copy-btn" style="color:var(--red); border-color:var(--red)" onclick="clearAllFiles()">Clear</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- GENERATED LINK TOAST -->
+<div class="toast" id="toast">
+  <button class="toast-close" onclick="closeToast()">✕</button>
+  <div class="toast-title">✅ Share Link Generated!</div>
+  <div class="toast-link" id="toast-link"></div>
+  <button class="btn-generate" onclick="copyToastLink()" style="padding:10px; font-size:13px; margin-top:0">📋 Copy Link</button>
+</div>
+
+<!-- SIGN OUT MODAL -->
+<div class="modal-overlay" id="signout-modal">
+  <div class="modal">
+    <div style="font-size:44px; text-align:center; margin-bottom:16px">👋</div>
+    <div class="modal-title" style="text-align:center">Sign Out</div>
+    <div class="modal-sub" style="text-align:center">Are you sure you want to sign out of your account?</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-danger" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal">
+    <div style="font-size:44px; text-align:center; margin-bottom:16px">🗑️</div>
+    <div class="modal-title" style="text-align:center">Delete File</div>
+    <div class="modal-sub" style="text-align:center">This will permanently remove the file and its share link.</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn-danger" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- STATE ----
+let currentUser = null;
+let files = [];       // {id, name, size, sizeBytes, type, password, expiry, limit, downloads, status, shareId, uploadedAt}
+let activityLog = []; // {type, text, time}
+let pendingDelete = null;
+let toastLink = '';
+
+// ---- UTILS ----
+function uid() { return Math.random().toString(36).slice(2,10); }
+function now() { return new Date().toLocaleString(); }
+function fmtSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/(1024*1024)).toFixed(2) + ' MB';
+}
+function getFileIcon(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  if (['pdf'].includes(ext)) return { icon: '📄', cls: 'file-type-pdf' };
+  if (['doc','docx'].includes(ext)) return { icon: '📝', cls: 'file-type-doc' };
+  if (['xls','xlsx','csv'].includes(ext)) return { icon: '📊', cls: 'file-type-xls' };
+  if (['png','jpg','jpeg','gif','webp','svg'].includes(ext)) return { icon: '🖼️', cls: 'file-type-img' };
+  if (['zip','rar','7z','tar'].includes(ext)) return { icon: '📦', cls: 'file-type-zip' };
+  return { icon: '📎', cls: 'file-type-doc' };
+}
+function isExpired(expiry) {
+  if (!expiry) return false;
+  return new Date(expiry) < new Date();
+}
+function totalStorageBytes() {
+  return files.reduce((s, f) => s + (f.sizeBytes || 0), 0);
+}
+function addLog(type, text) {
+  activityLog.unshift({ type, text, time: now() });
+  renderActivityLog();
+}
+
+// ---- AUTH ----
+function showRegister() {
+  document.getElementById('login-form').style.display = 'none';
+  document.getElementById('register-form').style.display = 'block';
+}
+function showLogin() {
+  document.getElementById('register-form').style.display = 'none';
+  document.getElementById('login-form').style.display = 'block';
+}
+function updateStrength(pw) {
+  const bar = document.getElementById('pw-bar');
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  const colors = ['#f7566a','#f7c948','#22d3a5','#4f8ef7'];
+  bar.style.width = (score * 25) + '%';
+  bar.style.background = colors[score-1] || '#2a3450';
+}
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pw = document.getElementById('login-pw').value;
+  if (!email || !pw) return alert('Please fill all fields.');
+  currentUser = {
+    name: email.split('@')[0].replace(/\b\w/g,c=>c.toUpperCase()),
+    email,
+    avatar: email[0].toUpperCase()
+  };
+  loadApp();
+}
+function doRegister() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pw = document.getElementById('reg-pw').value;
+  const pw2 = document.getElementById('reg-pw2').value;
+  if (!name || !email || !pw || !pw2) return alert('Please fill all fields.');
+  if (pw !== pw2) return alert('Passwords do not match.');
+  if (pw.length < 6) return alert('Password must be at least 6 characters.');
+  currentUser = { name, email, avatar: name[0].toUpperCase() };
+  loadApp();
+}
+function loadApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('user-avatar').textContent = currentUser.avatar;
+  document.getElementById('user-name-display').textContent = currentUser.name;
+  document.getElementById('user-email-display').textContent = currentUser.email;
+  document.getElementById('settings-name').textContent = currentUser.name;
+  document.getElementById('settings-email').textContent = currentUser.email;
+  document.getElementById('dash-welcome').textContent = `Welcome back, ${currentUser.name}! Here's your file sharing overview.`;
+  updateStats();
+  renderFilesTable();
+  // Set default expiry to 7 days from now
+  const d = new Date(); d.setDate(d.getDate()+7);
+  document.getElementById('share-expiry').value = d.toISOString().split('T')[0];
+}
+
+// ---- NAVIGATION ----
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const navItems = document.querySelectorAll('.nav-item');
+  const pages = ['dashboard','share','myfiles','received','activity','settings'];
+  navItems[pages.indexOf(id)]?.classList.add('active');
+  if (id === 'myfiles') renderMyFilesTable();
+  if (id === 'dashboard') renderFilesTable();
+}
+
+// ---- FILE UPLOAD ----
+let selectedFile = null;
+function fileSelected(input) {
+  if (input.files[0]) {
+    selectedFile = input.files[0];
+    document.getElementById('upload-filename').textContent = '📎 ' + selectedFile.name;
+    document.getElementById('drop-zone').style.borderColor = 'var(--green)';
+  }
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) {
+    selectedFile = f;
+    document.getElementById('upload-filename').textContent = '📎 ' + f.name;
+    document.getElementById('drop-zone').style.borderColor = 'var(--green)';
+  }
+}
+
+// ---- GENERATE LINK ----
+function generateLink() {
+  if (!selectedFile) return alert('Please select a file first.');
+  const pw = document.getElementById('share-pw').value;
+  const pw2 = document.getElementById('share-pw2').value;
+  if (!pw) return alert('Please set a password for the share link.');
+  if (pw !== pw2) return alert('Passwords do not match.');
+  const expiry = document.getElementById('share-expiry').value;
+  const limit = document.getElementById('share-limit').value;
+
+  const shareId = uid();
+  const fi = getFileIcon(selectedFile.name);
+  const file = {
+    id: uid(),
+    shareId,
+    name: selectedFile.name,
+    size: fmtSize(selectedFile.size),
+    sizeBytes: selectedFile.size,
+    type: fi,
+    password: pw,
+    expiry: expiry || null,
+    limit: limit ? parseInt(limit) : null,
+    downloads: 0,
+    status: isExpired(expiry) ? 'Expired' : 'Active',
+    uploadedAt: now()
+  };
+  files.unshift(file);
+  updateStats();
+  renderFilesTable();
+  renderMyFilesTable();
+
+  toastLink = `${location.href.split('?')[0]}?share=${shareId}`;
+  document.getElementById('toast-link').textContent = toastLink;
+  const toast = document.getElementById('toast');
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 8000);
+
+  addLog('upload', `You uploaded and shared "${file.name}"`);
+  // Reset
+  selectedFile = null;
+  document.getElementById('upload-filename').textContent = 'Drag & drop your file here';
+  document.getElementById('drop-zone').style.borderColor = '';
+  document.getElementById('share-pw').value = '';
+  document.getElementById('share-pw2').value = '';
+  document.getElementById('file-input').value = '';
+}
+
+function closeToast() { document.getElementById('toast').classList.remove('show'); }
+function copyToastLink() {
+  navigator.clipboard.writeText(toastLink).catch(()=>{});
+  document.querySelector('#toast .btn-generate').textContent = '✅ Copied!';
+  setTimeout(()=>{ document.querySelector('#toast .btn-generate').textContent = '📋 Copy Link'; }, 2000);
+}
+
+// ---- TABLES ----
+function fileRowHTML(f, showDownloads) {
+  const { icon, cls } = f.type;
+  const expired = isExpired(f.expiry);
+  const status = expired ? 'Expired' : 'Active';
+  const link = `${location.href.split('?')[0]}?share=${f.shareId}`;
+  let html = `
+    <td><div class="file-name-cell">
+      <div class="file-type-icon ${cls}">${icon}</div>
+      <span>${f.name}</span>
+    </div></td>
+    <td>${f.size}</td>
+    <td><span class="pw-dots">••••••</span></td>
+    <td>${f.expiry || '—'}</td>
+    <td><button class="copy-btn" onclick="copyLink('${link}', this)">📋 Copy Link</button></td>`;
+  if (showDownloads) html += `<td>${f.downloads}${f.limit ? '/' + f.limit : ''}</td>`;
+  html += `
+    <td><span class="badge ${expired ? 'badge-expired' : 'badge-active'}">${status}</span></td>
+    <td>
+      <button class="icon-btn" title="Delete" onclick="askDelete('${f.id}')">🗑️</button>
+    </td>`;
+  return html;
+}
+
+function renderFilesTable() {
+  const tbody = document.getElementById('files-table-body');
+  if (!files.length) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📂</div><p>No files shared yet. Go to Share File to get started.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = files.slice(0,10).map(f => `<tr>${fileRowHTML(f, false)}</tr>`).join('');
+}
+
+function renderMyFilesTable() {
+  const tbody = document.getElementById('myfiles-table-body');
+  if (!files.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📂</div><p>No files yet.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = files.map(f => `<tr>${fileRowHTML(f, true)}</tr>`).join('');
+}
+
+function copyLink(link, btn) {
+  navigator.clipboard.writeText(link).catch(()=>{});
+  const orig = btn.textContent;
+  btn.textContent = '✅ Copied!';
+  addLog('share', `Share link copied`);
+  setTimeout(()=>{ btn.textContent = orig; }, 2000);
+}
+
+// ---- STATS ----
+function updateStats() {
+  const active = files.filter(f => !isExpired(f.expiry)).length;
+  const totalDl = files.reduce((s,f) => s + f.downloads, 0);
+  const stoBytes = totalStorageBytes();
+  document.getElementById('stat-files').textContent = files.length;
+  document.getElementById('stat-shares').textContent = active;
+  document.getElementById('stat-downloads').textContent = totalDl;
+  document.getElementById('stat-storage').textContent = fmtSize(stoBytes);
+  // Storage bar (max 10GB visual)
+  const pct = Math.min(100, (stoBytes / (10*1024*1024*1024)) * 100);
+  document.getElementById('storage-fill').style.width = Math.max(2, pct) + '%';
+  document.getElementById('storage-text').textContent = `${fmtSize(stoBytes)} of 10 GB used`;
+}
+
+// ---- RECEIVED FILE ----
+function accessFile() {
+  const linkVal = document.getElementById('recv-link').value.trim();
+  const pw = document.getElementById('recv-pw').value;
+  if (!linkVal) return alert('Please paste a share link.');
+  if (!pw) return alert('Please enter the password.');
+
+  // Extract shareId from link
+  let shareId = '';
+  try {
+    const url = new URL(linkVal);
+    shareId = url.searchParams.get('share') || '';
+  } catch(e) {
+    shareId = linkVal.includes('?share=') ? linkVal.split('?share=')[1] : linkVal;
+  }
+
+  const file = files.find(f => f.shareId === shareId);
+  if (!file) return alert('❌ Share link not found. Please check the link.');
+  if (file.password !== pw) return alert('❌ Incorrect password. Please try again.');
+  if (isExpired(file.expiry)) return alert('❌ This share link has expired.');
+  if (file.limit && file.downloads >= file.limit) return alert('❌ Download limit reached for this file.');
+
+  // Grant access
+  file.downloads++;
+  updateStats();
+  renderFilesTable();
+  renderMyFilesTable();
+  addLog('download', `File "${file.name}" was downloaded via share link`);
+
+  const tbody = document.getElementById('recv-file-row');
+  tbody.innerHTML = `<tr>
+    <td><div class="file-name-cell">
+      <div class="file-type-icon ${file.type.cls}">${file.type.icon}</div>
+      <span>${file.name}</span>
+    </div></td>
+    <td>${file.size}</td>
+    <td>${file.expiry || 'No expiry'}</td>
+    <td><button class="btn-generate" style="width:auto;padding:8px 16px;font-size:13px" onclick="simulateDownload('${file.name}')">⬇️ Download</button></td>
+  </tr>`;
+  document.getElementById('recv-result').style.display = 'block';
+}
+
+function simulateDownload(name) {
+  // Create a real downloadable text blob with the filename
+  const blob = new Blob([`SecureShare – File: ${name}\nDownloaded via SecureShare at ${now()}\n\nThis is a simulated download for demo purposes.`], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ---- DELETE ----
+function askDelete(id) {
+  pendingDelete = id;
+  document.getElementById('delete-modal').classList.add('show');
+}
+function closeDeleteModal() {
+  pendingDelete = null;
+  document.getElementById('delete-modal').classList.remove('show');
+}
+function confirmDelete() {
+  if (!pendingDelete) return;
+  const f = files.find(x=>x.id===pendingDelete);
+  if (f) addLog('delete', `File "${f.name}" was deleted`);
+  files = files.filter(x=>x.id!==pendingDelete);
+  pendingDelete = null;
+  document.getElementById('delete-modal').classList.remove('show');
+  renderFilesTable();
+  renderMyFilesTable();
+  updateStats();
+}
+function clearAllFiles() {
+  if (!files.length) return alert('No files to clear.');
+  if (!confirm('Delete all files? This cannot be undone.')) return;
+  files = [];
+  addLog('delete', 'All files were cleared');
+  renderFilesTable();
+  renderMyFilesTable();
+  updateStats();
+}
+
+// ---- SIGN OUT ----
+function showSignOut() { document.getElementById('signout-modal').classList.add('show'); }
+function closeModal() { document.getElementById('signout-modal').classList.remove('show'); }
+function doLogout() {
+  document.getElementById('signout-modal').classList.remove('show');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  files = []; activityLog = []; currentUser = null;
+}
+
+// ---- ACTIVITY LOG ----
+function renderActivityLog() {
+  const el = document.getElementById('activity-log');
+  if (!activityLog.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>No activity yet.</p></div>';
+    return;
+  }
+  const dotMap = { upload:'log-dot-upload', share:'log-dot-share', download:'log-dot-download', delete:'log-dot-delete' };
+  el.innerHTML = activityLog.map(a => `
+    <div class="log-item">
+      <div class="log-dot ${dotMap[a.type]||'log-dot-upload'}"></div>
+      <div class="log-text">${a.text}</div>
+      <div class="log-time">${a.time}</div>
+    </div>`).join('');
+}
+
+// ---- CHECK URL PARAMS (simulate share link) ----
+(function() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('share')) {
+    // The app auto-navigates to received page after login
+    window.pendingShareId = params.get('share');
+  }
+})();
+</script>
+</body>
+</html>
